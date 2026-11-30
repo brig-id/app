@@ -3,6 +3,7 @@ import {
   ApiError,
   createIdentity,
   listIdentities,
+  listProjections,
   SessionEndedError,
   signOut,
 } from "./api";
@@ -81,5 +82,17 @@ describe("a session that ended", () => {
   it("is told apart from every other failure", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response(401)));
     await expect(listIdentities()).rejects.toBeInstanceOf(SessionEndedError);
+  });
+});
+
+describe("a path an older server does not know", () => {
+  it("is not found, even when the server sends the browser to a page of that name", async () => {
+    const page = response(200, "<!doctype html><title>page</title>");
+    Object.defineProperty(page, "redirected", { value: true });
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(page));
+
+    await expect(listIdentities()).rejects.toMatchObject({ status: 404 });
+    // A page that copes with an older server says so instead of failing.
+    expect(await listProjections()).toEqual([]);
   });
 });
