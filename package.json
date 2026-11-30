@@ -6,7 +6,7 @@
   "engines": {
     "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
   },
-  "packageManager": "pnpm@11.11.0",
+  "packageManager": "pnpm@11.29.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -38,14 +38,14 @@
     "@playwright/test": "^1.62.1",
     "@qwik.dev/core": "2.0.0-rc.5",
     "@qwik.dev/router": "2.0.0-rc.5",
-    "@types/node": "20.19.0",
+    "@types/node": "20.19.43",
     "ignore": "^7.0.6",
     "oxlint": "^1.76.0",
-    "prettier": "3.6.2",
+    "prettier": "3.10.1",
     "typescript": "7.0.2",
-    "typescript-plugin-css-modules": "5.3.0",
-    "undici": "8.12.4",
-    "vite": "8.2.4",
+    "typescript-plugin-css-modules": "5.3.1",
+    "undici": "8.13.1",
+    "vite": "8.3.8",
     "vitest": "4.1.12"
   },
   "dependencies": {
