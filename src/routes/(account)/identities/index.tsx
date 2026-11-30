@@ -9,7 +9,7 @@ import type { Identity } from "~/lib/api-types";
 import { ATTRIBUTES, attributeLabel, deviceValue } from "~/lib/attributes";
 import { takeDeleted } from "~/lib/deleted";
 import { failure } from "~/lib/errors";
-import { hueAt } from "~/lib/hues";
+import { hueOfIdentity } from "~/lib/hues";
 import { ignoredSuggestions, suggestions } from "~/lib/suggestions";
 
 /**
@@ -121,7 +121,7 @@ export default component$(() => {
           return (
             <li
               key={identity.id}
-              class={`card identity-row identity-card hue-${hueAt(index)}`}
+              class={`card identity-row identity-card hue-${hueOfIdentity(identity, index)}`}
             >
               <div class="cluster">
                 <IdentityLogo logo={identity.logo} size="l" />

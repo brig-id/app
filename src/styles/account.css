@@ -163,7 +163,38 @@
 .icon-option[aria-pressed="true"] {
   border-color: var(--selected);
   background: var(--selected-surface);
-  color: var(--accent);
+  color: var(--hue, var(--accent));
+}
+
+/* -- colour picker: the six colours of identities ----------------------------- */
+
+.colour-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-space-3);
+}
+
+.colour-option {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-radius-full);
+  background: var(--hue);
+  cursor: pointer;
+  transition: box-shadow var(--p-fast) var(--ease);
+}
+
+.colour-option:hover {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--border-strong);
+}
+
+.colour-option[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--text);
 }
 
 /* -- passkeys ------------------------------------------------------------------- */

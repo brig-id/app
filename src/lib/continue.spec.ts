@@ -6,6 +6,7 @@ const identity = (id: string): Identity => ({
   id,
   name: `Identity ${id}`,
   logo: "icon:ph:user",
+  color: "amber",
   description: null,
   attributes: {},
   created_at: "2026-11-13T00:00:00Z",

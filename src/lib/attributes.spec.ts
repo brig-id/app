@@ -21,6 +21,7 @@ const identity = (
   id,
   name: id,
   logo: "icon:ph:user",
+  color: "amber",
   description: null,
   attributes,
   created_at: "2026-11-15T00:00:00Z",

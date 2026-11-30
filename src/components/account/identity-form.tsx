@@ -1,10 +1,12 @@
 import { component$, useSignal, type QRL } from "@qwik.dev/core";
+import { ColourPicker } from "~/components/account/colour-picker";
 import { IconPicker } from "~/components/account/icon-picker";
 import { T } from "~/i18n";
 
 export interface FormValues {
   name: string;
   logo: string;
+  color: string;
   description: string;
 }
 
@@ -19,6 +21,7 @@ export const IdentityForm = component$<{
 }>(({ editing, initial, onSubmit$, onCancel$ }) => {
   const name = useSignal(initial.name);
   const logo = useSignal(initial.logo);
+  const color = useSignal(initial.color);
   const description = useSignal(initial.description);
   const busy = useSignal(false);
 
@@ -32,6 +35,7 @@ export const IdentityForm = component$<{
           await onSubmit$({
             name: name.value,
             logo: logo.value,
+            color: color.value,
             description: description.value,
           });
         } finally {
@@ -86,6 +90,13 @@ export const IdentityForm = component$<{
       </div>
 
       <fieldset class="field">
+        <legend class="field-label">
+          <T id="identity.form.color" />
+        </legend>
+        <ColourPicker value={color} />
+      </fieldset>
+
+      <fieldset class={`field hue-${color.value}`}>
         <legend class="field-label">
           <T id="identity.form.logo" />
         </legend>
