@@ -90,6 +90,13 @@ export async function call<T>(
     throw new ApiError(0, "Unable to reach the server.");
   }
   if (response.status === 401) throw new SessionEndedError();
+  // No endpoint redirects. A server older than this interface answers a
+  // path it does not know by sending the browser to the page of the same
+  // name, which this build may have: that path is no endpoint of this
+  // server, whatever the page says.
+  if (response.redirected) {
+    throw new ApiError(404, "Not an endpoint of this server.");
+  }
   // A page reads several things at once, often right after a change: a read
   // that hits the rate limit is asked again after a pause, so that the page
   // never shows what was true before the change. A write is not repeated:
