@@ -5,7 +5,7 @@ import { MESSAGES, type MessageId } from "./messages";
 const ids = Object.keys(MESSAGES) as MessageId[];
 const marks = (text: string) => text.split("**").length - 1;
 const placeholders = (text: string) =>
-  [...text.matchAll(/\{([a-z-]+)\}/g)].map((m) => m[1]).sort();
+  [...text.matchAll(/\{([a-z-]+)\}/g)].map((m) => m[1]).toSorted();
 
 describe("messages", () => {
   it("are written in both languages", () => {

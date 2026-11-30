@@ -58,6 +58,21 @@ function emptyOkResponse() {
 type FakeResponse = ReturnType<typeof jsonResponse> | ReturnType<typeof emptyOkResponse>;
 type FakeFetch = (url: string, init?: RequestInit) => Promise<FakeResponse>;
 
+/** The server's answer to the start of adding a passkey. */
+const beginAdding = () =>
+  jsonResponse(200, {
+    session_id: "sess-2",
+    challenge: {
+      publicKey: {
+        challenge: "Y2hhbGxlbmdl",
+        user: { id: "dXNlcg", name: "u", displayName: "u" },
+        rp: { name: "brig-id" },
+        pubKeyCredParams: [],
+        excludeCredentials: [{ type: "public-key", id: "ZXhpc3Rpbmc" }],
+      },
+    },
+  });
+
 describe("register/login", () => {
   const memory = new Map<string, string>();
 
@@ -144,20 +159,6 @@ describe("register/login", () => {
     expect(error).toBeInstanceOf(WebAuthnError);
     expect((error as WebAuthnError).kind).toBe("browser");
   });
-
-  const beginAdding = () =>
-    jsonResponse(200, {
-      session_id: "sess-2",
-      challenge: {
-        publicKey: {
-          challenge: "Y2hhbGxlbmdl",
-          user: { id: "dXNlcg", name: "u", displayName: "u" },
-          rp: { name: "brig-id" },
-          pubKeyCredParams: [],
-          excludeCredentials: [{ type: "public-key", id: "ZXhpc3Rpbmc" }],
-        },
-      },
-    });
 
   it("addCredential() tells the browser where the person means to keep the passkey", async () => {
     const fetchMock = vi
