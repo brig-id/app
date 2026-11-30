@@ -23,6 +23,7 @@ import {
   GROUPS,
 } from "~/lib/archetypes";
 import { failure } from "~/lib/errors";
+import { nextHue } from "~/lib/hues";
 import { DEFAULT_LOGO, logoName } from "~/lib/icons";
 
 /**
@@ -62,6 +63,7 @@ export default component$(() => {
       const made = await createIdentity({
         name: values.name,
         logo: values.logo,
+        color: values.color,
         description: values.description,
       });
       menu.changed.value++;
@@ -143,7 +145,12 @@ export default component$(() => {
       {manual.value ? (
         <section class="card">
           <IdentityForm
-            initial={{ name: "", logo: DEFAULT_LOGO, description: "" }}
+            initial={{
+              name: "",
+              logo: DEFAULT_LOGO,
+              color: nextHue(identities.value.length),
+              description: "",
+            }}
             onSubmit$={$((values: FormValues) => create(values))}
             onCancel$={$(async () => {
               await nav("/identities/");
@@ -178,6 +185,7 @@ export default component$(() => {
                           create({
                             name: w.name,
                             logo: t.logo,
+                            color: nextHue(identities.value.length),
                             description: w.about,
                           })
                         }

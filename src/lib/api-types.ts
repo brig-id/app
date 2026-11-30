@@ -169,6 +169,8 @@ export interface Identity {
   name: string;
   /** `icon:<style>:<name>` */
   logo: string;
+  /** One of the six colours identities are drawn in (`HUES`). */
+  color: string;
   description: string | null;
   /** What the identity can share, claim name to value. An attribute
    * without a value is absent. */
@@ -180,6 +182,8 @@ export interface Identity {
 export interface CreateIdentityRequest {
   name: string;
   logo: string;
+  /** The next colour after the account's identities when absent. */
+  color?: string;
   description?: string;
   attributes?: Record<string, string>;
 }
@@ -187,6 +191,7 @@ export interface CreateIdentityRequest {
 export interface UpdateIdentityRequest {
   name?: string;
   logo?: string;
+  color?: string;
   /** Empty clears it. */
   description?: string;
   /** The attributes to change: a value sets one, an empty value removes

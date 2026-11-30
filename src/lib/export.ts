@@ -27,6 +27,8 @@ export interface ExportedIdentity {
   /** The label: never sent to an application. */
   name: string;
   icon: string;
+  /** One of the six colours of identities. */
+  color: string;
   description: string | null;
   /** What the identity can share: claim name to value. */
   attributes: Record<string, string>;
@@ -64,6 +66,7 @@ export function buildExport(
       id: identity.id,
       name: identity.name,
       icon: identity.logo,
+      color: identity.color,
       description: identity.description,
       attributes: Object.fromEntries(
         Object.entries(identity.attributes).filter(

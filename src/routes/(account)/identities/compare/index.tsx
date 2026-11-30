@@ -9,7 +9,7 @@ import type { Identity, IdentityApplication } from "~/lib/api-types";
 import { ATTRIBUTES, attributeLabel } from "~/lib/attributes";
 import { isShared, sameValues } from "~/lib/compare";
 import { failure } from "~/lib/errors";
-import { hueAt } from "~/lib/hues";
+import { hueOfIdentity } from "~/lib/hues";
 
 /**
  * The identities side by side: what each can share, and where each is
@@ -149,7 +149,7 @@ export default component$(() => {
                     <th
                       key={identity.id}
                       scope="col"
-                      class={`hue-${hueAt(index)}`}
+                      class={`hue-${hueOfIdentity(identity, index)}`}
                     >
                       <a
                         class="cluster"

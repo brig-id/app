@@ -40,7 +40,7 @@ import {
 } from "~/lib/attributes";
 import { failure } from "~/lib/errors";
 import { leaveDeleted } from "~/lib/deleted";
-import { hueOf } from "~/lib/hues";
+import { hueOfIdentity } from "~/lib/hues";
 import {
   ignoredSuggestions,
   ignoreSuggestion,
@@ -297,9 +297,9 @@ export default component$(() => {
   );
   return (
     <div
-      class={`page page--wide stack stack--loose hue-${hueOf(
-        identities.value.map((i) => i.id),
-        identity.id,
+      class={`page page--wide stack stack--loose hue-${hueOfIdentity(
+        identity,
+        identities.value.findIndex((i) => i.id === identity.id),
       )}`}
     >
       {back}
@@ -310,6 +310,10 @@ export default component$(() => {
             initial={{
               name: identity.name,
               logo: identity.logo,
+              color: hueOfIdentity(
+                identity,
+                identities.value.findIndex((i) => i.id === identity.id),
+              ),
               description: identity.description ?? "",
             }}
             onSubmit$={relabel}
