@@ -1,4 +1,4 @@
-import { component$, type Signal } from "@qwik.dev/core";
+import { component$, type QRL, type Signal } from "@qwik.dev/core";
 import { LogoIcon } from "~/components/ui/icon";
 import { isMessage, T } from "~/i18n";
 import { ICON_GROUPS, logoRef } from "~/lib/icons";
@@ -7,7 +7,11 @@ import { ICON_GROUPS, logoRef } from "~/lib/icons";
  * Picks a logo from the library. Buttons that stay pressed: `aria-pressed`
  * marks the choice, and each icon has its name for a screen reader.
  */
-export const IconPicker = component$<{ value: Signal<string> }>(({ value }) => (
+export const IconPicker = component$<{
+  value: Signal<string>;
+  /** Told each pick, after `value` has it. */
+  onPick$?: QRL<(logo: string) => void>;
+}>(({ value, onPick$ }) => (
   <div class="icon-picker">
     {ICON_GROUPS.map((group) => (
       <fieldset key={group.key}>
@@ -23,8 +27,9 @@ export const IconPicker = component$<{ value: Signal<string> }>(({ value }) => (
                 type="button"
                 class="icon-option"
                 aria-pressed={value.value === logoRef(name)}
-                onClick$={() => {
+                onClick$={async () => {
                   value.value = logoRef(name);
+                  if (onPick$) await onPick$(logoRef(name));
                 }}
               >
                 <LogoIcon name={name} />

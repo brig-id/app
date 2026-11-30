@@ -250,6 +250,46 @@ export interface AuthorizationRequest {
    * asked for: `true` when they accepted the value the identity has now,
    * `false` when they refused. Absent: undecided. */
   decisions: Partial<Record<string, Partial<Record<string, boolean>>>>;
+  /** A multi-identity service this server allows (spec `model.md` §4):
+   * the person may tick several identities, and the site will know they are
+   * one person. Absent from an older server. */
+  multi_identity?: boolean;
+  /** For such a service: the identities shown to it the last time. */
+  projection?: string[];
+}
+
+/** How an identity looks for one service, where the person changed it. A
+ * field left out is the identity's own. */
+export interface Appearance {
+  name?: string;
+  logo?: string;
+  color?: string;
+}
+
+/** One identity of a projection. `name`, `logo` and `color` are what the
+ * service sees. */
+export interface ProjectedIdentity {
+  identity_id: string;
+  name: string;
+  logo: string;
+  color: string;
+  appearance: Appearance;
+  /** Unix seconds. */
+  added_at: number;
+}
+
+/** What one multi-identity service sees of the account. */
+export interface Projection {
+  client_id: string;
+  name: string;
+  /** A service that describes itself: the host of its `client_id`. */
+  host?: string;
+  /** The address of the service's own settings. */
+  manage_uri?: string;
+  /** Unix seconds. */
+  created_at: number;
+  updated_at: number;
+  identities: ProjectedIdentity[];
 }
 
 /** Where to send the browser next. */

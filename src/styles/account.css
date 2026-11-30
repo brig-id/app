@@ -166,6 +166,166 @@
   color: var(--hue, var(--accent));
 }
 
+/* -- projections: what each multi-identity service sees ------------------------ */
+
+.service-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--p-radius-m);
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: var(--p-text-l);
+  font-weight: 600;
+}
+
+.projection-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-4);
+}
+
+.projection-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-space-3);
+  margin-top: auto;
+  padding-top: var(--p-space-3);
+  border-top: 1px solid var(--border);
+}
+
+.projection-card-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-space-2);
+  min-height: var(--control-height);
+}
+
+.identity-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-space-2);
+  padding: 0.2rem 0.75rem 0.2rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--p-radius-full);
+  background: var(--surface-raised);
+  font-size: var(--p-text-s);
+  font-weight: 500;
+}
+
+.identity-pill .identity-logo {
+  --logo-size: 1.5rem;
+  color: var(--hue);
+}
+
+.service-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--p-space-4);
+}
+
+.service-mark--l {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--p-radius-l);
+  font-size: var(--p-text-2xl);
+}
+
+.identity-card--off {
+  border-style: dashed;
+  border-top-style: dashed;
+  background: transparent;
+}
+
+.identity-card--off .identity-logo {
+  opacity: 0.55;
+}
+
+.is-new {
+  color: var(--warning);
+}
+
+/* The identity whose look is open spans the row: what the service sees on
+   the left, what to change on the right. */
+.look-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.look-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--p-space-3);
+  padding: var(--card-padding);
+  border-right: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.look-preview-head {
+  width: 100%;
+}
+
+.look-name {
+  font-size: var(--p-text-xl);
+  font-weight: 600;
+}
+
+.look-preview .button {
+  margin-top: auto;
+}
+
+.look-fields {
+  padding: var(--card-padding);
+}
+
+@media (max-width: 40rem) {
+  .look-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .look-preview {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-space-3);
+}
+
+.save-bar-notice {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: var(--p-space-2);
+  margin: 0;
+  font-weight: 500;
+}
+
+.save-bar-notice .icon {
+  color: var(--warning);
+}
+
 /* -- colour picker: the six colours of identities ----------------------------- */
 
 .colour-picker {
