@@ -1,6 +1,13 @@
-import { $, component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
+import {
+  $,
+  component$,
+  useSignal,
+  useStore,
+  useVisibleTask$,
+} from "@qwik.dev/core";
 import type { DocumentHead } from "@qwik.dev/router";
 import { AskedAttributes } from "~/components/sign-in/asked-attributes";
+import { SharedFor } from "~/components/sign-in/shared-for";
 import { Callout } from "~/components/ui/callout";
 import { Icon } from "~/components/ui/icon";
 import { IdentityLogo } from "~/components/ui/identity-logo";
@@ -9,6 +16,7 @@ import {
   answerSilently,
   ApiError,
   approveAuthorization,
+  approveSeveral,
   authorizationRequest,
   denyAuthorization,
   SessionEndedError,
@@ -52,6 +60,13 @@ export default component$(() => {
   const shared = useSignal<string[]>([]);
   const busy = useSignal(false);
   const leaving = useSignal(false);
+  /** For a multi-identity service: the identities ticked, and whether the
+   * person went on to what each one gives. */
+  const ticked = useSignal<string[] | null>(null);
+  const several = useSignal(false);
+  /** For a multi-identity service: the optional attributes left shared,
+   * per identity. */
+  const sharedBy = useStore<Record<string, string[]>>({});
 
   const load = $(async () => {
     try {
@@ -71,6 +86,13 @@ export default component$(() => {
       // added) keeps what the person did.
       if (!r.identities.some((identity) => identity.id === selected.value)) {
         selected.value = null;
+      }
+      // The identities shown to this service the last time stay ticked;
+      // none is ticked for the person otherwise.
+      if (r.multi_identity) {
+        ticked.value = (ticked.value ?? r.projection ?? []).filter((id) =>
+          r.identities.some((identity) => identity.id === id),
+        );
       }
       request.value = r;
     } catch (err) {
@@ -130,6 +152,63 @@ export default component$(() => {
     } catch (err) {
       if (err instanceof SessionEndedError) await load();
       else error.value = failure(err, "continue.add.failed");
+    } finally {
+      busy.value = false;
+    }
+  });
+
+  /** Puts a value the service asks for on one of the identities ticked. */
+  const addFor = $(async (id: string, name: AttributeName, value: string) => {
+    if (!value.trim()) return;
+    error.value = null;
+    busy.value = true;
+    try {
+      await updateIdentity(id, { attributes: { [name]: value } });
+      await load();
+      const row =
+        request.value &&
+        askedRows(request.value, id).find((r) => r.name === name);
+      if (row && !row.required && row.value !== null) {
+        sharedBy[id] = [
+          ...(sharedBy[id] ?? []).filter((n) => n !== name),
+          name,
+        ];
+      }
+    } catch (err) {
+      if (err instanceof SessionEndedError) await load();
+      else error.value = failure(err, "continue.add.failed");
+    } finally {
+      busy.value = false;
+    }
+  });
+
+  /** Continues to a multi-identity service with the identities ticked. */
+  const proceedSeveral = $(async () => {
+    const r = request.value;
+    const ids = ticked.value ?? [];
+    if (r === null || ids.length === 0) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && active.dataset.add) return;
+    const answers = ids.map((id) => {
+      const rows = askedRows(r, id);
+      return { identityId: id, rows };
+    });
+    if (answers.some((a) => blocking(a.rows).length > 0)) return;
+    error.value = null;
+    busy.value = true;
+    try {
+      const to = await approveSeveral(
+        requestId.value,
+        answers.map((a) => ({
+          identityId: a.identityId,
+          attributes: toShare(a.rows, sharedBy[a.identityId] ?? []),
+        })),
+      );
+      leaving.value = true;
+      window.location.assign(to);
+    } catch (err) {
+      if (err instanceof SessionEndedError) await load();
+      else error.value = failure(err, "continue.failed");
     } finally {
       busy.value = false;
     }
@@ -224,9 +303,18 @@ export default component$(() => {
   const app = r.client.host ?? r.client.name;
   const declared =
     r.client.host && r.client.name !== r.client.host ? r.client.name : null;
-  const chosen = r.must_sign_in
-    ? undefined
-    : r.identities.find((identity) => identity.id === selected.value);
+  const multi = r.multi_identity === true;
+  const chosen =
+    r.must_sign_in || multi
+      ? undefined
+      : r.identities.find((identity) => identity.id === selected.value);
+  const tickedIds = ticked.value ?? [];
+  const tickedIdentities = r.identities.filter((identity) =>
+    tickedIds.includes(identity.id),
+  );
+  const blockedSeveral = tickedIdentities.some(
+    (identity) => blocking(askedRows(r, identity.id)).length > 0,
+  );
   const rows = chosen ? askedRows(r, chosen.id) : [];
   const blocked = blocking(rows).length > 0;
   const count = toShare(rows, shared.value).length;
@@ -278,6 +366,126 @@ export default component$(() => {
             <T id="continue.none.link" />
           </a>
         </Callout>
+      ) : multi && !several.value ? (
+        // A multi-identity service, step 1: the identities it will see
+        // together. None is ticked for the person, except the ones shown to
+        // it the last time.
+        <fieldset class="choices">
+          <legend>
+            <T id="continue.which.several" />
+          </legend>
+          <div class="choices-grid">
+            {r.identities.map((identity) => (
+              <label key={identity.id} class="choice">
+                <input
+                  type="checkbox"
+                  name="identities"
+                  value={identity.id}
+                  checked={tickedIds.includes(identity.id)}
+                  onChange$={(_, el) => {
+                    ticked.value = el.checked
+                      ? [...tickedIds, identity.id]
+                      : tickedIds.filter((id) => id !== identity.id);
+                  }}
+                />
+                <IdentityLogo logo={identity.logo} size="s" />
+                <span class="choice-name">{identity.name}</span>
+              </label>
+            ))}
+          </div>
+          <p class="quiet small">
+            <T id="continue.which.several.hint" p={{ app }} />
+          </p>
+          <button
+            type="button"
+            class="button button--primary button--wide"
+            disabled={tickedIds.length === 0}
+            onClick$={() => {
+              for (const id of tickedIds) {
+                sharedBy[id] = sharedAtFirst(askedRows(r, id));
+              }
+              several.value = true;
+            }}
+          >
+            <T id="continue.next" />
+          </button>
+        </fieldset>
+      ) : multi ? (
+        // Step 2: what each identity ticked gives, then the answer.
+        <form
+          class="stack stack--loose"
+          preventdefault:submit
+          onSubmit$={proceedSeveral}
+        >
+          {tickedIdentities.map((identity) => (
+            <section key={identity.id} class="stack">
+              <div class="chosen">
+                <IdentityLogo logo={identity.logo} size="s" />
+                <span class="chosen-text">
+                  <span class="quiet small">
+                    <T id="continue.identity" />
+                  </span>
+                  <span class="choice-name">{identity.name}</span>
+                </span>
+              </div>
+              <SharedFor
+                identityId={identity.id}
+                rows={askedRows(r, identity.id)}
+                store={sharedBy}
+                busy={busy.value}
+                onAdd$={$((name: AttributeName, value: string) =>
+                  addFor(identity.id, name, value),
+                )}
+              />
+            </section>
+          ))}
+          <button
+            type="button"
+            class="link-button"
+            disabled={busy.value}
+            onClick$={() => {
+              several.value = false;
+            }}
+          >
+            <T id="continue.change" />
+          </button>
+          {tickedIdentities.length > 1 && (
+            <Callout kind="warning">
+              <T
+                id="continue.several.warning"
+                p={{
+                  app,
+                  identities: tickedIdentities.map((i) => i.name).join(", "),
+                }}
+              />
+            </Callout>
+          )}
+          {blockedSeveral && (
+            <div id="continue-blocked">
+              <Callout kind="warning">
+                <T id="continue.blocked" p={{ app }} />
+              </Callout>
+            </div>
+          )}
+          <button
+            type="submit"
+            class="button button--primary button--wide"
+            disabled={busy.value || blockedSeveral}
+            aria-describedby={blockedSeveral ? "continue-blocked" : undefined}
+          >
+            {tickedIdentities.length === 1 ? (
+              <T
+                id="continue.with"
+                p={{ identity: tickedIdentities[0]?.name ?? "" }}
+              />
+            ) : (
+              <T
+                id="continue.with.several"
+                p={{ count: String(tickedIdentities.length) }}
+              />
+            )}
+          </button>
+        </form>
       ) : chosen === undefined ? (
         // Step 1: the identity. Nothing is selected, and nothing of any
         // identity is shown.
@@ -387,7 +595,11 @@ export default component$(() => {
         onClick$={cancel}
       >
         <T
-          id={chosen === undefined ? "continue.cancel" : "continue.refuse"}
+          id={
+            chosen === undefined && !(multi && several.value)
+              ? "continue.cancel"
+              : "continue.refuse"
+          }
           p={{ app }}
         />
       </button>

@@ -10,7 +10,9 @@ import type {
   CreateIdentityRequest,
   Identity,
   IdentityApplication,
+  Appearance,
   PasskeySummary,
+  Projection,
   RecoveryCodeResponse,
   RecoveryStatus,
   RenamePasskeyRequest,
@@ -228,6 +230,52 @@ export async function withdrawAttribute(
   );
 }
 
+// -- projections: what each multi-identity service sees -------------------------
+
+const projectionPath = (clientId: string) =>
+  `/account/projections/${encodeURIComponent(clientId)}`;
+
+/** The account's projections, the latest changed first. An older server
+ * has none: the list is then empty. */
+export async function listProjections(): Promise<Projection[]> {
+  try {
+    return await call<Projection[]>("GET", "/account/projections");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return [];
+    throw err;
+  }
+}
+
+/** Show `identityId` to the service, or change how it looks there. Empty
+ * fields take it back as it is in brig·id. */
+export async function putProjectedIdentity(
+  clientId: string,
+  identityId: string,
+  appearance: Appearance = {},
+): Promise<Projection> {
+  return call<Projection>(
+    "PUT",
+    `${projectionPath(clientId)}/identities/${encodeURIComponent(identityId)}`,
+    appearance,
+  );
+}
+
+/** The service no longer sees `identityId`. */
+export async function removeProjectedIdentity(
+  clientId: string,
+  identityId: string,
+): Promise<void> {
+  await call<void>(
+    "DELETE",
+    `${projectionPath(clientId)}/identities/${encodeURIComponent(identityId)}`,
+  );
+}
+
+/** Withdraw the projection and everything recorded for that service. */
+export async function withdrawProjection(clientId: string): Promise<void> {
+  await call<void>("DELETE", projectionPath(clientId));
+}
+
 // -- authorization requests of relying parties --------------------------------
 
 const authorizationPath = (request: string) =>
@@ -258,6 +306,26 @@ export async function approveAuthorization(
     "POST",
     `${authorizationPath(request)}/approve`,
     { identity_id: identityId, attributes },
+  );
+  return answer.redirect_to;
+}
+
+/** Continue to a multi-identity service with several identities, each with
+ * the attributes the person accepts for it. Returns where to send the
+ * browser. */
+export async function approveSeveral(
+  request: string,
+  identities: ReadonlyArray<{ identityId: string; attributes: readonly string[] }>,
+): Promise<string> {
+  const answer = await call<AuthorizationAnswer>(
+    "POST",
+    `${authorizationPath(request)}/approve`,
+    {
+      identities: identities.map((i) => ({
+        identity_id: i.identityId,
+        attributes: i.attributes,
+      })),
+    },
   );
   return answer.redirect_to;
 }

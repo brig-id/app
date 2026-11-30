@@ -15,6 +15,7 @@ const set = JSON.parse(
 
 /** Icons of the interface itself. */
 const UI = [
+  "arrow-counter-clockwise",
   "arrow-left",
   "arrow-right",
   "arrow-square-out",
@@ -29,6 +30,7 @@ const UI = [
   "globe",
   "identification-card",
   "info",
+  "intersect",
   "key",
   "lightbulb",
   "list-bullets",

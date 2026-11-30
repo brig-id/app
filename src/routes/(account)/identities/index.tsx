@@ -1,11 +1,12 @@
 import { $, component$, useSignal, useVisibleTask$ } from "@qwik.dev/core";
 import { type DocumentHead, Link, useNavigate } from "@qwik.dev/router";
+import { ProjectionCards } from "~/components/account/projection-cards";
 import { Callout } from "~/components/ui/callout";
 import { Icon } from "~/components/ui/icon";
 import { IdentityLogo } from "~/components/ui/identity-logo";
 import { both, type Message, Said, T, titled } from "~/i18n";
-import { listIdentities, SessionEndedError } from "~/lib/api";
-import type { Identity } from "~/lib/api-types";
+import { listIdentities, listProjections, SessionEndedError } from "~/lib/api";
+import type { Identity, Projection } from "~/lib/api-types";
 import { ATTRIBUTES, attributeLabel, deviceValue } from "~/lib/attributes";
 import { takeDeleted } from "~/lib/deleted";
 import { failure } from "~/lib/errors";
@@ -19,6 +20,8 @@ import { ignoredSuggestions, suggestions } from "~/lib/suggestions";
 export default component$(() => {
   const nav = useNavigate();
   const identities = useSignal<Identity[]>([]);
+  /** What each multi-identity service sees of the account. */
+  const projections = useSignal<Projection[]>([]);
   /** How many suggestions each identity's summary has, by id. */
   const pending = useSignal<Record<string, number>>({});
   /** Whether the list was read: until then, and if reading it failed, the
@@ -32,8 +35,12 @@ export default component$(() => {
 
   const refresh = $(async () => {
     try {
-      const all = await listIdentities();
+      const [all, seen] = await Promise.all([
+        listIdentities(),
+        listProjections(),
+      ]);
       identities.value = all;
+      projections.value = seen;
       failed.value = null;
       const device = {
         locale: deviceValue("locale"),
@@ -118,6 +125,9 @@ export default component$(() => {
             fr: present.map((n) => both(attributeLabel(n)).fr).join(", "),
           };
           const tips = pending.value[identity.id] ?? 0;
+          const services = projections.value.filter((p) =>
+            p.identities.some((i) => i.identity_id === identity.id),
+          ).length;
           return (
             <li
               key={identity.id}
@@ -152,6 +162,19 @@ export default component$(() => {
                   />
                 </p>
               )}
+              {services > 0 && (
+                <p class="tip-badge small">
+                  <Icon name="intersect" />
+                  <T
+                    id={
+                      services === 1
+                        ? "projections.badge.one"
+                        : "projections.badge"
+                    }
+                    p={{ count: services }}
+                  />
+                </p>
+              )}
               <a
                 class="identity-card-link small"
                 href={`/identities/details/?id=${encodeURIComponent(identity.id)}`}
@@ -164,6 +187,8 @@ export default component$(() => {
           );
         })}
       </ul>
+
+      <ProjectionCards projections={projections.value} />
     </div>
   );
 });
