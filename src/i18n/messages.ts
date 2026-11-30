@@ -570,10 +570,18 @@ export const MESSAGES = {
     "Any service that asks, except the ones refused.",
     "Tout service qui le demande, sauf ceux qui sont refusés.",
   ],
-  "admin.mi.lists": ["The project’s lists", "Les listes du projet"],
+  "admin.mi.lists": [
+    "The project’s lists: waymarks",
+    "Les listes du projet : waymarks",
+  ],
+  "admin.mi.lists.repo": ["brig-id/waymarks", "brig-id/waymarks"],
+  "admin.mi.lists.unsupported": [
+    "This server cannot follow them yet: it needs a newer version.",
+    "Ce serveur ne sait pas encore les suivre : il lui faut une version plus récente.",
+  ],
   "admin.mi.lists.lead": [
-    "The project publishes signed lists of services to allow and to block. Following them is your choice; your own decisions always win.",
-    "Le projet publie des listes signées de services à autoriser et à bloquer. Les suivre est votre choix ; vos propres décisions l’emportent toujours.",
+    "The project publishes signed lists of services to allow and to block, the waymarks. Following them is your choice; your own decisions always win. Their criteria and entries:",
+    "Le projet publie des listes signées de services à autoriser et à bloquer, les waymarks. Les suivre est votre choix ; vos propres décisions l’emportent toujours. Leurs critères et leurs entrées :",
   ],
   "admin.mi.lists.ignored": ["Ignore them", "Les ignorer"],
   "admin.mi.lists.ignored.about": [

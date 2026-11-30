@@ -107,6 +107,7 @@ describe("the interface is self-contained", () => {
     // The same list as `scripts/check-origins.mjs`, which reads the built files.
     const LINKS = new Set([
       "https://github.com/brig-id",
+      "https://github.com/brig-id/waymarks",
       "https://commons.wikimedia.org/wiki/File:Prism_tribeam_1.jpg",
       "https://commons.wikimedia.org/wiki/File:Dingle_cliff_%28Unsplash%29.jpg",
       "https://passkeys.dev/docs/intro/what-are-passkeys/",
