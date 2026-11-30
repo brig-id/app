@@ -12,6 +12,9 @@ import type {
   AdminLogEntry,
   DescribedPolicy,
   DescribedSettings,
+  MultiIdentityLists,
+  MultiIdentityPolicy,
+  MultiIdentitySettings,
   LimitsSettings,
   Need,
   NewInvitation,
@@ -108,6 +111,18 @@ export async function setApplicationAttributes(
   );
 }
 
+/** Says whether a registered application is a multi-identity service. */
+export async function setApplicationMultiIdentity(
+  clientId: string,
+  multiIdentity: boolean,
+): Promise<void> {
+  await confirmed(() =>
+    call<void>("PUT", `/admin/applications/${id(clientId)}/multi-identity`, {
+      multi_identity: multiIdentity,
+    }),
+  );
+}
+
 export async function removeApplication(clientId: string): Promise<void> {
   await confirmed(() =>
     call<void>("DELETE", `/admin/applications/${id(clientId)}`),
@@ -134,6 +149,41 @@ export async function listWebsite(
 ): Promise<void> {
   await confirmed(() =>
     call<void>("PUT", "/admin/described/list", { client_id: clientId, list }),
+  );
+}
+
+// -- multi-identity services -------------------------------------------------------
+
+/** `null` from a server that has no multi-identity services yet. */
+export async function multiIdentitySettings(): Promise<MultiIdentitySettings | null> {
+  try {
+    return await call<MultiIdentitySettings>("GET", "/admin/multi-identity");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+export async function setMultiIdentity(change: {
+  policy?: MultiIdentityPolicy;
+  lists?: MultiIdentityLists;
+  /** Empty: the project's address again. */
+  lists_url?: string;
+}): Promise<void> {
+  await confirmed(() => call<void>("PUT", "/admin/multi-identity", change));
+}
+
+/** Approves or refuses a service by its `client_id`, or forgets the
+ * decision (`null`). */
+export async function decideMultiIdentity(
+  clientId: string,
+  decision: "approved" | "refused" | null,
+): Promise<void> {
+  await confirmed(() =>
+    call<void>("PUT", "/admin/multi-identity/decision", {
+      client_id: clientId,
+      decision,
+    }),
   );
 }
 
