@@ -331,6 +331,40 @@ export interface AdminApplication {
   described?: boolean;
   /** For such an application: the host of its `client_id`. */
   host?: string;
+  /** It says it is a multi-identity service. Absent from an older server. */
+  multi_identity?: boolean;
+  /** The address of its own settings. */
+  manage_uri?: string;
+}
+
+/** Which multi-identity services may see several identities of a person
+ * together, and how the project's lists are followed. Mirrors
+ * `MultiIdentityView` in `brigid-api/src/routes/admin.rs`. */
+export type MultiIdentityPolicy = "off" | "approved" | "all";
+export type MultiIdentityLists = "ignored" | "suggestions" | "automatic";
+export interface ListEntry {
+  client_id: string;
+  name: string;
+  reason: string;
+  contact: string;
+  since: string;
+}
+export interface MultiIdentitySettings {
+  policy: MultiIdentityPolicy;
+  /** Whether the operator chose: until then the policy is `off`. */
+  chosen: boolean;
+  approved: string[];
+  refused: string[];
+  lists: MultiIdentityLists;
+  lists_url: string;
+  /** The last valid copy of the project's lists, if one was read. */
+  held?: {
+    version: number;
+    /** Unix seconds. */
+    issued_at: number;
+    allow: ListEntry[];
+    block: ListEntry[];
+  };
 }
 
 /** Which websites that describe themselves the server accepts. Mirrors

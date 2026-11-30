@@ -20,6 +20,7 @@ import {
   registerApplication,
   removeApplication,
   setApplicationAttributes,
+  setApplicationMultiIdentity,
 } from "~/lib/admin";
 import { done, type Notice, notDone } from "~/lib/admin-notice";
 import { SessionEndedError } from "~/lib/api";
@@ -104,6 +105,24 @@ export default component$(() => {
         toAttributes(editNeeds),
       );
       editing.value = null;
+      notice.value = done({ id: "admin.app.saved" });
+      await refresh();
+    } catch (err) {
+      await failed(err);
+    } finally {
+      busy.value = false;
+    }
+  });
+
+  /** Says whether a registered application is a multi-identity service. */
+  const toggleMultiIdentity = $(async (application: AdminApplication) => {
+    busy.value = true;
+    notice.value = null;
+    try {
+      await setApplicationMultiIdentity(
+        application.client_id,
+        !application.multi_identity,
+      );
       notice.value = done({ id: "admin.app.saved" });
       await refresh();
     } catch (err) {
@@ -338,6 +357,26 @@ export default component$(() => {
                       }
                     />
                   </span>
+                  {application.multi_identity !== undefined &&
+                    (application.described ? (
+                      application.multi_identity && (
+                        <span class="quiet small">
+                          <T id="admin.app.multi-identity.declared" />
+                        </span>
+                      )
+                    ) : (
+                      <label class="check small">
+                        <input
+                          type="checkbox"
+                          checked={application.multi_identity}
+                          disabled={busy.value}
+                          onChange$={() => toggleMultiIdentity(application)}
+                        />
+                        <span>
+                          <T id="admin.app.multi-identity" />
+                        </span>
+                      </label>
+                    ))}
                 </div>
                 <div class="cluster">
                   <button

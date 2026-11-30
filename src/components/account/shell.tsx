@@ -58,6 +58,11 @@ const ADMIN_LINKS: readonly NavLink[] = [
     icon: "key",
     sub: [{ href: "/admin/websites/", label: "admin.tab.websites" }],
   },
+  {
+    href: "/admin/multi-identity/",
+    label: "admin.tab.multi-identity",
+    icon: "intersect",
+  },
   { href: "/admin/sign-up/", label: "admin.tab.signup", icon: "plus" },
   {
     href: "/admin/limits/",
