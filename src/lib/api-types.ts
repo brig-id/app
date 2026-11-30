@@ -355,8 +355,9 @@ export interface MultiIdentitySettings {
   chosen: boolean;
   approved: string[];
   refused: string[];
-  lists: MultiIdentityLists;
-  lists_url: string;
+  /** Absent from a server that cannot follow the lists yet. */
+  lists?: MultiIdentityLists;
+  lists_url?: string;
   /** The last valid copy of the project's lists, if one was read. */
   held?: {
     version: number;

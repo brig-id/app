@@ -90,7 +90,7 @@ export default component$(() => {
       const s = await multiIdentitySettings();
       missing.value = s === null;
       settings.value = s;
-      if (s) listsUrl.value = s.lists_url;
+      if (s) listsUrl.value = s.lists_url ?? "";
     } catch (err) {
       await failed(err);
     }
@@ -198,189 +198,212 @@ export default component$(() => {
                 <T id="admin.mi.lists" />
               </h2>
               <p class="quiet small">
-                <T id="admin.mi.lists.lead" />
+                <T id="admin.mi.lists.lead" />{" "}
+                <a
+                  href="https://github.com/brig-id/waymarks"
+                  rel="noopener noreferrer"
+                >
+                  <T id="admin.mi.lists.repo" />
+                  <Icon name="arrow-square-out" />
+                </a>
               </p>
             </div>
-            <fieldset class="choices">
-              <legend class="sr-only">
-                <T id="admin.mi.lists" />
-              </legend>
-              {MODES.map((option) => (
-                <label key={option.value} class="choice">
-                  <input
-                    type="radio"
-                    name="mi-lists"
-                    value={option.value}
-                    checked={s.lists === option.value}
-                    disabled={busy.value}
-                    onChange$={() =>
+            {s.lists === undefined ? (
+              <p class="quiet">
+                <T id="admin.mi.lists.unsupported" />
+              </p>
+            ) : (
+              <>
+                <fieldset class="choices">
+                  <legend class="sr-only">
+                    <T id="admin.mi.lists" />
+                  </legend>
+                  {MODES.map((option) => (
+                    <label key={option.value} class="choice">
+                      <input
+                        type="radio"
+                        name="mi-lists"
+                        value={option.value}
+                        checked={s.lists === option.value}
+                        disabled={busy.value}
+                        onChange$={() =>
+                          change(
+                            () => setMultiIdentity({ lists: option.value }),
+                            "common.saved",
+                          )
+                        }
+                      />
+                      <span class="choice-name">
+                        <T id={option.label} />
+                      </span>
+                      <span class="choice-about quiet small">
+                        <T id={option.about} />
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <p class="quiet small">
+                  {s.held ? (
+                    <T
+                      id="admin.mi.lists.held"
+                      p={{
+                        version: String(s.held.version),
+                        date: dateParam(s.held.issued_at),
+                      }}
+                    />
+                  ) : (
+                    <T id="admin.mi.lists.none" />
+                  )}
+                </p>
+                <details class="stack stack--tight">
+                  <summary class="small">
+                    <T id="admin.mi.lists.address" />
+                  </summary>
+                  <form
+                    class="stack stack--tight"
+                    preventdefault:submit
+                    onSubmit$={() =>
                       change(
-                        () => setMultiIdentity({ lists: option.value }),
-                        "common.saved",
-                      )
-                    }
-                  />
-                  <span class="choice-name">
-                    <T id={option.label} />
-                  </span>
-                  <span class="choice-about quiet small">
-                    <T id={option.about} />
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <p class="quiet small">
-              {s.held ? (
-                <T
-                  id="admin.mi.lists.held"
-                  p={{
-                    version: String(s.held.version),
-                    date: dateParam(s.held.issued_at),
-                  }}
-                />
-              ) : (
-                <T id="admin.mi.lists.none" />
-              )}
-            </p>
-            <details class="stack stack--tight">
-              <summary class="small">
-                <T id="admin.mi.lists.address" />
-              </summary>
-              <form
-                class="stack stack--tight"
-                preventdefault:submit
-                onSubmit$={() =>
-                  change(
-                    () =>
-                      setMultiIdentity({ lists_url: listsUrl.value.trim() }),
-                    "common.saved",
-                  )
-                }
-              >
-                <label class="field-control">
-                  <span class="field-label">
-                    <T id="admin.mi.lists.url" />
-                  </span>
-                  <input
-                    class="input input--mono"
-                    type="url"
-                    bind:value={listsUrl}
-                    spellcheck={false}
-                    aria-describedby="mi-lists-url-hint"
-                  />
-                </label>
-                <span id="mi-lists-url-hint" class="field-hint">
-                  <T id="admin.mi.lists.url.hint" />
-                </span>
-                <div class="cluster">
-                  <button
-                    type="submit"
-                    class="button button--small"
-                    disabled={busy.value}
-                  >
-                    <T id="common.save" />
-                  </button>
-                  <button
-                    type="button"
-                    class="button button--small"
-                    disabled={busy.value}
-                    onClick$={() =>
-                      change(
-                        () => setMultiIdentity({ lists_url: "" }),
+                        () =>
+                          setMultiIdentity({
+                            lists_url: listsUrl.value.trim(),
+                          }),
                         "common.saved",
                       )
                     }
                   >
-                    <T id="admin.mi.lists.url.project" />
-                  </button>
-                </div>
-              </form>
-            </details>
+                    <label class="field-control">
+                      <span class="field-label">
+                        <T id="admin.mi.lists.url" />
+                      </span>
+                      <input
+                        class="input input--mono"
+                        type="url"
+                        bind:value={listsUrl}
+                        spellcheck={false}
+                        aria-describedby="mi-lists-url-hint"
+                      />
+                    </label>
+                    <span id="mi-lists-url-hint" class="field-hint">
+                      <T id="admin.mi.lists.url.hint" />
+                    </span>
+                    <div class="cluster">
+                      <button
+                        type="submit"
+                        class="button button--small"
+                        disabled={busy.value}
+                      >
+                        <T id="common.save" />
+                      </button>
+                      <button
+                        type="button"
+                        class="button button--small"
+                        disabled={busy.value}
+                        onClick$={() =>
+                          change(
+                            () => setMultiIdentity({ lists_url: "" }),
+                            "common.saved",
+                          )
+                        }
+                      >
+                        <T id="admin.mi.lists.url.project" />
+                      </button>
+                    </div>
+                  </form>
+                </details>
 
-            {listed.length > 0 && (
-              <ul class="stack">
-                {listed.map(({ entry, on }) => {
-                  const mine = decision(entry.client_id);
-                  return (
-                    <li key={entry.client_id} class="card stack stack--tight">
-                      <div class="split">
-                        <span class="grow">
-                          <strong>{entry.name}</strong>{" "}
-                          <span
-                            class={`badge ${on === "allow" ? "badge--ok" : "badge--danger"}`}
-                          >
-                            <T
-                              id={
-                                on === "allow"
-                                  ? "admin.mi.on-allow"
-                                  : "admin.mi.on-block"
-                              }
-                            />
-                          </span>
-                        </span>
-                        <span class="quiet small">
-                          {mine === null ? (
-                            <T
-                              id={
-                                s.lists === "automatic"
-                                  ? "admin.mi.follows-list"
-                                  : "admin.mi.undecided"
-                              }
-                            />
-                          ) : (
-                            <T
-                              id={
-                                mine === "approved"
-                                  ? "admin.mi.yours-approved"
-                                  : "admin.mi.yours-refused"
-                              }
-                            />
-                          )}
-                        </span>
-                      </div>
-                      <span class="mono small">{entry.client_id}</span>
-                      <span class="small">{entry.reason}</span>
-                      <div class="cluster">
-                        <button
-                          type="button"
-                          class="button button--small"
-                          disabled={busy.value || mine === "approved"}
-                          onClick$={() =>
-                            change(
-                              () =>
-                                decideMultiIdentity(
-                                  entry.client_id,
-                                  "approved",
-                                ),
-                              "admin.mi.approved.done",
-                            )
-                          }
+                {listed.length > 0 && (
+                  <ul class="stack">
+                    {listed.map(({ entry, on }) => {
+                      const mine = decision(entry.client_id);
+                      return (
+                        <li
+                          key={entry.client_id}
+                          class="card stack stack--tight"
                         >
-                          <Icon name="check" />
-                          <T id="admin.mi.approve" />
-                          <span class="sr-only"> {entry.name}</span>
-                        </button>
-                        <button
-                          type="button"
-                          class="button button--small button--danger"
-                          disabled={busy.value || mine === "refused"}
-                          onClick$={() =>
-                            change(
-                              () =>
-                                decideMultiIdentity(entry.client_id, "refused"),
-                              "admin.mi.refused.done",
-                            )
-                          }
-                        >
-                          <Icon name="x" />
-                          <T id="admin.mi.refuse" />
-                          <span class="sr-only"> {entry.name}</span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <div class="split">
+                            <span class="grow">
+                              <strong>{entry.name}</strong>{" "}
+                              <span
+                                class={`badge ${on === "allow" ? "badge--ok" : "badge--danger"}`}
+                              >
+                                <T
+                                  id={
+                                    on === "allow"
+                                      ? "admin.mi.on-allow"
+                                      : "admin.mi.on-block"
+                                  }
+                                />
+                              </span>
+                            </span>
+                            <span class="quiet small">
+                              {mine === null ? (
+                                <T
+                                  id={
+                                    s.lists === "automatic"
+                                      ? "admin.mi.follows-list"
+                                      : "admin.mi.undecided"
+                                  }
+                                />
+                              ) : (
+                                <T
+                                  id={
+                                    mine === "approved"
+                                      ? "admin.mi.yours-approved"
+                                      : "admin.mi.yours-refused"
+                                  }
+                                />
+                              )}
+                            </span>
+                          </div>
+                          <span class="mono small">{entry.client_id}</span>
+                          <span class="small">{entry.reason}</span>
+                          <div class="cluster">
+                            <button
+                              type="button"
+                              class="button button--small"
+                              disabled={busy.value || mine === "approved"}
+                              onClick$={() =>
+                                change(
+                                  () =>
+                                    decideMultiIdentity(
+                                      entry.client_id,
+                                      "approved",
+                                    ),
+                                  "admin.mi.approved.done",
+                                )
+                              }
+                            >
+                              <Icon name="check" />
+                              <T id="admin.mi.approve" />
+                              <span class="sr-only"> {entry.name}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="button button--small button--danger"
+                              disabled={busy.value || mine === "refused"}
+                              onClick$={() =>
+                                change(
+                                  () =>
+                                    decideMultiIdentity(
+                                      entry.client_id,
+                                      "refused",
+                                    ),
+                                  "admin.mi.refused.done",
+                                )
+                              }
+                            >
+                              <Icon name="x" />
+                              <T id="admin.mi.refuse" />
+                              <span class="sr-only"> {entry.name}</span>
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
             )}
           </section>
 
