@@ -29,7 +29,9 @@ test("an administrator says which multi-identity services may, and decides about
 }) => {
   skipIfNoVirtualAuthenticator(browserName);
   await addVirtualAuthenticator(context, page);
-  const clientId = registerApplication("Chats for the admin");
+  // A name of its own: a retry registers the application again.
+  const name = `Chats for the admin ${Date.now()}`;
+  const clientId = registerApplication(name);
 
   await signUp(page);
   await finishOnboarding(page);
@@ -57,8 +59,12 @@ test("an administrator says which multi-identity services may, and decides about
     await page.getByRole("radio", { name: /The ones approved/ }).check({ timeout: 2000 });
     await expect(page.getByText("Saved.")).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 40_000, intervals: [3500] });
-  await page.getByRole("textbox", { name: "client_id of the service" }).fill(clientId);
+  // Typed again at each try: typed before the page listens, the address
+  // would not reach it and the button would stay disabled.
+  const field = page.getByRole("textbox", { name: "client_id of the service" });
   await expect(async () => {
+    await field.fill("");
+    await field.pressSequentially(clientId, { delay: 0 });
     await page.getByRole("button", { name: "Approve", exact: true }).click({ timeout: 2000 });
     await expect(page.getByText("Approved.")).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 40_000, intervals: [3500] });
@@ -84,7 +90,7 @@ test("an administrator says which multi-identity services may, and decides about
 
   // A registered application becomes a multi-identity service.
   await page.goto("/admin/applications/");
-  const row = page.locator(`[data-application="Chats for the admin"]`);
+  const row = page.locator(`[data-application="${name}"]`);
   const box = row.getByRole("checkbox", { name: /A multi-identity service/ });
   await expect(box).not.toBeChecked();
   await expect(async () => {
