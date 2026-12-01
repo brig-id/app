@@ -214,7 +214,7 @@ export default component$(() => {
               </p>
             ) : (
               <>
-                <fieldset class="choices">
+                <fieldset class="choices policy">
                   <legend class="sr-only">
                     <T id="admin.mi.lists" />
                   </legend>
