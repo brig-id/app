@@ -35,6 +35,7 @@ concurrency:
 
 env:
   PREVIEW_MINUTES: 120
+  DOH: https://cloudflare-dns.com/dns-query
   SEEDLING_IMAGE: ghcr.io/brig-id/seedling:latest
   CLOUDFLARED_VERSION: 2026.11.0
   CLOUDFLARED_SHA256: 51f7c68b57ed7269164075d7e789efce5b59355982f06392deeb037d982a51fd
@@ -73,29 +74,64 @@ jobs:
           chmod +x cloudflared
           # The tunnel comes first: the server must know its public address
           # (WebAuthn's relying party, the cookie, the origin check).
-          # Cloudflare may refuse a new quick tunnel for a while (429), and
-          # cloudflared then exits: asked again, waiting longer each time.
-          url=""
-          for pause in 30 60 120 0; do
-            nohup ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 > cloudflared.log 2>&1 &
+          # Two things go wrong with quick tunnels, and a new one is asked for:
+          # - Cloudflare refuses it for a while (429) and cloudflared exits;
+          # - it is given an address whose name is never published (measured on
+          #   2026-12-29: most tunnels that evening). A name that comes takes
+          #   some 40 s, so 100 s settle it.
+          # When no try succeeds, the pull request is told and the job ends
+          # without failing: nothing in it is at fault.
+          # A resolver asked too early keeps answering that the name does not
+          # exist: Cloudflare's own is asked, over HTTPS, not this machine's.
+          named() {
+            curl -fsS -m 10 -H "accept: application/dns-json" \
+              "$DOH?name=${1#https://}&type=A" | jq -e '.Answer | length > 0' > /dev/null
+          }
+          ready=""
+          for try in 1 2 3; do
+            log="cloudflared-$try.log"
+            nohup ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 > "$log" 2>&1 &
             pid=$!
-            for _ in $(seq 1 60); do
-              url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cloudflared.log | head -n 1 || true)
-              [ -n "$url" ] && break 2
+            url=""
+            until=$((SECONDS + 100))
+            while [ $SECONDS -lt $until ]; do
               kill -0 "$pid" 2> /dev/null || break
-              sleep 1
+              if [ -z "$url" ]; then
+                url=$(grep -oE 'https://[a-z0-9]+-[a-z0-9-]+\.trycloudflare\.com' "$log" | head -n 1 || true)
+              elif named "$url"; then
+                ready=yes
+                break 2
+              fi
+              sleep 4
             done
-            kill "$pid" 2> /dev/null || true
-            cat cloudflared.log
-            sleep "$pause"
+            if [ -n "$url" ]; then
+              echo "Try $try: the name of $url was not published."
+              kill "$pid" 2> /dev/null || true
+            else
+              echo "Try $try: no address given."
+              tail -n 3 "$log"
+              kill "$pid" 2> /dev/null || true
+              sleep $((try * 30))
+            fi
           done
-          if [ -z "$url" ]; then
-            echo "::error::The tunnel gave no address."
-            exit 1
+          if [ -z "$ready" ]; then
+            echo "::warning::No preview: Cloudflare gave no tunnel with an address that resolves."
+            exit 0
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+      - name: Say there is no preview
+        if: steps.tunnel.outputs.url == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body \
+            "No preview of ${SHA:0:7}: Cloudflare gave no usable quick tunnel. Re-run the Preview workflow to try again."
+
       - name: Start the server
+        if: steps.tunnel.outputs.url != ''
         env:
           URL: ${{ steps.tunnel.outputs.url }}
         run: |
@@ -131,6 +167,7 @@ jobs:
           curl -fsS http://127.0.0.1:8080/health > /dev/null
 
       - name: Check that the server serves this build
+        if: steps.tunnel.outputs.url != ''
         env:
           URL: ${{ steps.tunnel.outputs.url }}
         run: |
@@ -142,18 +179,18 @@ jobs:
             echo "::error::The server does not serve this build."
             exit 1
           }
-          # The address answers from outside too. Asked too early, its name does
-          # not exist yet, and resolvers keep that answer for 60 s: five minutes
-          # leave room for several real tries.
+          # The address answers from outside too (its name is asked where the
+          # tunnel's step saw it).
           for _ in $(seq 1 30); do
-            curl -fsS -m 10 -o /dev/null "$URL/health" && exit 0
-            sleep 10
+            curl -fsS -m 10 --doh-url "$DOH" -o /dev/null "$URL/health" && exit 0
+            sleep 2
           done
-          cat cloudflared.log
+          tail -n 50 cloudflared-*.log
           echo "::error::$URL does not answer."
           exit 1
 
       - name: Comment the address, and the link that makes an administrator
+        if: steps.tunnel.outputs.url != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -180,6 +217,7 @@ jobs:
           echo "end=$end" >> "$GITHUB_ENV"
           bash -euo pipefail "$RUNNER_TEMP/comment.sh"
       - name: Keep it running
+        if: steps.tunnel.outputs.url != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -192,7 +230,7 @@ jobs:
             bash -euo pipefail "$RUNNER_TEMP/comment.sh" || true
           done
       - name: Server log
-        if: always()
+        if: always() && steps.tunnel.outputs.url != ''
         run: |
           # Without the links: the one that counts is in the comment.
           docker logs seedling 2>&1 | sed 's/#link=.*/#link=***/' || true
