@@ -63,10 +63,14 @@ test("an application receives what the person shares, nothing else, and it can b
 
   // -- it asks for attributes the identity does not have ----------------------
   await ask(page, clientId, "openid profile email");
-  // Not even the identity chosen last time is selected.
+  // The identity it already met comes first, the others stay below. It asks
+  // for more than the last time: the same gesture shows it, sends nothing.
+  await expect(page.getByRole("radio")).toHaveCount(2);
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
-  await chooseIdentity(page, "Work");
+  await expect(page.getByText(/Something changed since last time/)).toBeVisible();
   const next = page.getByRole("button", { name: "Continue with Work" });
+  await next.click();
+  await expect(page.locator(".chosen")).toContainText("Work");
   const needed = page.getByRole("region", { name: "This application needs it" });
   const optional = page.getByRole("region", { name: "You choose" });
   await expect(needed.locator(".asked-row")).toHaveCount(1);
@@ -119,18 +123,35 @@ test("an application receives what the person shares, nothing else, and it can b
   // No label of the identity either.
   expect(JSON.stringify(claims)).not.toContain("Work");
 
-  // -- it asks again: what was refused stays off -------------------------------
+  // -- it asks again: one gesture gives the same, and nothing more -------------
   await ask(page, clientId, "openid profile email");
-  await chooseIdentity(page, "Work");
+  await expect(next).toContainText("Already used here");
+  await expect(
+    page.getByText(/the same as last time: e-mail address\./),
+  ).toBeVisible();
+  claims = await continueAndReadToken(page, request, clientId);
+  expect(claims.sub).toBe(sub);
+  expect(claims.email).toBe("ada@work.example");
+  expect(claims).not.toHaveProperty("given_name");
+
+  // -- what is shared can be changed: what was refused is still off ------------
+  await ask(page, clientId, "openid profile email");
+  const change = page.getByRole("button", { name: "Change what is shared" });
+  await change.click();
   await expect(needed.getByText("ada@work.example")).toBeVisible();
   await expect(firstName).not.toBeChecked();
   // Another identity has neither value: back to the choice, and again.
-  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   await chooseIdentity(page, "Personal");
   await expect(page.getByText("This identity has none.")).toHaveCount(2);
-  await page.getByRole("button", { name: "Change" }).click();
-  await chooseIdentity(page, "Work");
+  // The page says, in passing, that the application never met this one.
+  await expect(
+    page.getByText(/Field Notes knows you with Work\. With Personal/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await change.click();
+  await expect(page.getByText(/knows you with/)).toHaveCount(0);
   await expect(firstName).not.toBeChecked();
   await firstName.click();
   await expect(firstName).toBeChecked();
@@ -183,10 +204,14 @@ test("an application receives what the person shares, nothing else, and it can b
   );
   await expect(application.locator(".shared-row")).toHaveCount(1);
 
-  // The application asks again: the new address is the one shown, and the
-  // first name, withdrawn, is shared again unless turned off.
+  // The application asks again: the new address is shown before it goes,
+  // even to someone who comes back to Work from another identity. The first
+  // name, withdrawn, is shared again unless turned off.
   await ask(page, clientId, "openid profile email");
-  await chooseIdentity(page, "Work");
+  await expect(page.getByText(/Something changed since last time/)).toBeVisible();
+  await chooseIdentity(page, "Personal");
+  await page.getByRole("button", { name: "Use Work instead" }).click();
+  await expect(page.locator(".chosen")).toContainText("Work");
   await expect(needed.getByText("ada@new.example")).toBeVisible();
   await expect(firstName).toBeChecked();
   await expect(next).toBeEnabled();
@@ -216,6 +241,9 @@ test("an application receives what the person shares, nothing else, and it can b
         timeout: 3000,
       }),
   );
+  // Nothing is known of it any more: it is no longer suggested.
   await ask(page, clientId, "openid profile email");
+  await expect(page.getByRole("radio")).toHaveCount(3);
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Continue with / })).toHaveCount(0);
 });

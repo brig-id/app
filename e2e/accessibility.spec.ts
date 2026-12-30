@@ -11,6 +11,18 @@ import { addVirtualAuthenticator, skipIfNoVirtualAuthenticator } from "./webauth
 // a screen reader says) is the manual pass of each release.
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
+/** Waits for the recovery code. In a long run the server may answer that it
+ * goes too fast: the page then says so, and is loaded again. */
+async function recoveryCodeShown(page: Page) {
+  const code = page.locator(".recovery-value");
+  let again = false;
+  await expect(async () => {
+    if (again) await page.reload();
+    again = true;
+    await expect(code).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 60_000, intervals: [3500] });
+}
+
 /** Leaves the onboarding: the identities proposed are created on the way.
  * Refused for going too fast, the page says so and stays; pressed again. */
 async function continueToIdentities(page: Page) {
@@ -96,7 +108,7 @@ for (const { locale, colorScheme } of CASES) {
         await expect(page).toHaveURL(/\/welcome\//, { timeout: 4000 });
       }).toPass({ timeout: 40_000 });
 
-      await expect(page.locator(".recovery-value")).toBeVisible({ timeout: 15_000 });
+      await recoveryCodeShown(page);
       // With the code, the first identities are proposed.
       await expect(page.locator(".starter")).toHaveCount(3, { timeout: 15_000 });
       await expectNoViolation(page, "/welcome/");
@@ -166,7 +178,7 @@ for (const { locale, colorScheme } of CASES) {
         await page.locator(".button--primary").click({ timeout: 2000 });
         await expect(page).toHaveURL(/\/welcome\//, { timeout: 4000 });
       }).toPass({ timeout: 40_000 });
-      await expect(page.locator(".recovery-value")).toBeVisible({ timeout: 15_000 });
+      await recoveryCodeShown(page);
       await page.locator(".check input").check();
       await continueToIdentities(page);
 
@@ -203,6 +215,15 @@ for (const { locale, colorScheme } of CASES) {
       await expectNoViolation(page, "/continue/ with what the application will know");
       await page.locator("form > .button--primary").click();
       await page.waitForURL(/application\.example/);
+
+      // The same application again: the identity it met comes first. Then
+      // another one, with the note that it is a stranger there.
+      await ask(page, clientId, "openid profile email");
+      await expect(page.locator(".known-button")).toHaveCount(1);
+      await expectNoViolation(page, "/continue/ with an identity already met");
+      await page.locator(".choice input").first().click();
+      await expect(page.locator(".callout--note")).toBeVisible();
+      await expectNoViolation(page, "/continue/ with another identity");
 
       // The identity's page: what it gave, the form, a withdrawal confirmed.
       await page.goto(`${E2E_ORIGIN}/identities/`, { waitUntil: "networkidle" });
@@ -241,7 +262,7 @@ for (const { locale, colorScheme } of CASES) {
         await page.locator(".button--primary").click({ timeout: 2000 });
         await expect(page).toHaveURL(/\/welcome\//, { timeout: 4000 });
       }).toPass({ timeout: 40_000 });
-      await expect(page.locator(".recovery-value")).toBeVisible({ timeout: 15_000 });
+      await recoveryCodeShown(page);
       await page.locator(".check input").check();
       await continueToIdentities(page);
 
