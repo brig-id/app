@@ -7,6 +7,7 @@ import {
 } from "@qwik.dev/core";
 import type { DocumentHead } from "@qwik.dev/router";
 import { AskedAttributes } from "~/components/sign-in/asked-attributes";
+import { KnownIdentities } from "~/components/sign-in/known-identities";
 import { SharedFor } from "~/components/sign-in/shared-for";
 import { Callout } from "~/components/ui/callout";
 import { Icon } from "~/components/ui/icon";
@@ -15,6 +16,7 @@ import { type Message, type MessageId, Said, T, titled } from "~/i18n";
 import {
   answerSilently,
   ApiError,
+  approveAsBefore,
   approveAuthorization,
   approveSeveral,
   authorizationRequest,
@@ -22,7 +24,7 @@ import {
   SessionEndedError,
   updateIdentity,
 } from "~/lib/api";
-import type { AuthorizationRequest } from "~/lib/api-types";
+import type { AuthorizationRequest, Identity } from "~/lib/api-types";
 import {
   askedRows,
   type AttributeName,
@@ -31,8 +33,14 @@ import {
   sharedAtFirst,
   toShare,
 } from "~/lib/attributes";
-import { continueStep, requestErrorMessage } from "~/lib/continue";
+import {
+  continueStep,
+  knownIdentities,
+  knownInstead,
+  requestErrorMessage,
+} from "~/lib/continue";
 import { failure } from "~/lib/errors";
+import { hueOfIdentity } from "~/lib/hues";
 import { login, WebAuthnError } from "~/lib/webauthn";
 
 /**
@@ -43,6 +51,10 @@ import { login, WebAuthnError } from "~/lib/webauthn";
  * person. Then what that identity gives: what the application needs, shown
  * and always sent; what it would like, each with a switch; and a field for
  * what the identity lacks. Nothing is sent before the person continues.
+ *
+ * An identity the application already met needs neither step: it comes
+ * first, and one gesture continues with it as the last time. Only what
+ * changed since then brings the person to the second step.
  *
  * The application receives an identifier that exists for it alone and, of
  * the attributes it asked for, the ones shown as shared. The names and
@@ -214,6 +226,45 @@ export default component$(() => {
     }
   });
 
+  /** Shows what an identity gives: the second step. */
+  const select = $((id: string) => {
+    if (request.value === null) return;
+    selected.value = id;
+    shared.value = sharedAtFirst(askedRows(request.value, id));
+  });
+
+  /** Continues with an identity the application already met, as the last
+   * time. What is not settled is shown first: the page may know it already,
+   * or learn it from the server. */
+  const proceedAsBefore = $(async (id: string) => {
+    if (request.value === null) return;
+    error.value = null;
+    const known = knownIdentities(request.value).find(
+      ({ identity }) => identity.id === id,
+    );
+    if (!known?.settled) {
+      await select(id);
+      return;
+    }
+    busy.value = true;
+    try {
+      const to = await approveAsBefore(requestId.value, id);
+      leaving.value = true;
+      window.location.assign(to);
+    } catch (err) {
+      if (err instanceof SessionEndedError) {
+        await load();
+      } else if (err instanceof ApiError && err.status === 409) {
+        await load();
+        await select(id);
+      } else {
+        error.value = failure(err, "continue.failed");
+      }
+    } finally {
+      busy.value = false;
+    }
+  });
+
   const proceed = $(async () => {
     if (selected.value === null || request.value === null) return;
     // Enter in a field that adds an attribute adds it; it does not answer
@@ -315,6 +366,13 @@ export default component$(() => {
   const blockedSeveral = tickedIdentities.some(
     (identity) => blocking(askedRows(r, identity.id)).length > 0,
   );
+  const known = knownIdentities(r);
+  const others = r.identities.filter(
+    (identity) => !known.some((k) => k.identity.id === identity.id),
+  );
+  const instead = chosen ? knownInstead(known, chosen.id) : null;
+  const hueClass = (identity: Identity) =>
+    `hue-${hueOfIdentity(identity, r.identities.indexOf(identity))}`;
   const rows = chosen ? askedRows(r, chosen.id) : [];
   const blocked = blocking(rows).length > 0;
   const count = toShare(rows, shared.value).length;
@@ -376,7 +434,7 @@ export default component$(() => {
           </legend>
           <div class="choices-grid">
             {r.identities.map((identity) => (
-              <label key={identity.id} class="choice">
+              <label key={identity.id} class={`choice ${hueClass(identity)}`}>
                 <input
                   type="checkbox"
                   name="identities"
@@ -419,7 +477,7 @@ export default component$(() => {
         >
           {tickedIdentities.map((identity) => (
             <section key={identity.id} class="stack">
-              <div class="chosen">
+              <div class={`chosen ${hueClass(identity)}`}>
                 <IdentityLogo logo={identity.logo} size="s" />
                 <span class="chosen-text">
                   <span class="quiet small">
@@ -487,34 +545,54 @@ export default component$(() => {
           </button>
         </form>
       ) : chosen === undefined ? (
-        // Step 1: the identity. Nothing is selected, and nothing of any
-        // identity is shown.
-        <fieldset class="choices">
-          <legend>
-            <T id="continue.which" />
-          </legend>
-          <div class="choices-grid">
-            {r.identities.map((identity) => (
-              <label key={identity.id} class="choice">
-                <input
-                  type="radio"
-                  name="identity"
-                  value={identity.id}
-                  checked={false}
-                  onChange$={() => {
-                    selected.value = identity.id;
-                    shared.value = sharedAtFirst(askedRows(r, identity.id));
-                  }}
+        // Step 1: the identity. The ones the application already met come
+        // first; nothing is selected, and no value of any is shown.
+        <>
+          {known.length > 0 && (
+            <KnownIdentities
+              request={r}
+              known={known}
+              app={app}
+              busy={busy.value}
+              onContinue$={proceedAsBefore}
+              onEdit$={select}
+            />
+          )}
+          {others.length > 0 && (
+            <fieldset class="choices">
+              <legend>
+                <T
+                  id={
+                    known.length > 0 ? "continue.which.other" : "continue.which"
+                  }
                 />
-                <IdentityLogo logo={identity.logo} size="s" />
-                <span class="choice-name">{identity.name}</span>
-              </label>
-            ))}
-          </div>
-          <p class="quiet small">
-            <T id="continue.which.hint" p={{ app }} />
-          </p>
-        </fieldset>
+              </legend>
+              <div class="choices-grid">
+                {others.map((identity) => (
+                  <label
+                    key={identity.id}
+                    class={`choice ${hueClass(identity)}`}
+                  >
+                    <input
+                      type="radio"
+                      name="identity"
+                      value={identity.id}
+                      checked={false}
+                      onChange$={() => select(identity.id)}
+                    />
+                    <IdentityLogo logo={identity.logo} size="s" />
+                    <span class="choice-name">{identity.name}</span>
+                  </label>
+                ))}
+              </div>
+              {known.length === 0 && (
+                <p class="quiet small">
+                  <T id="continue.which.hint" p={{ app }} />
+                </p>
+              )}
+            </fieldset>
+          )}
+        </>
       ) : (
         // Step 2: what the identity chosen gives, then the answer.
         <form
@@ -522,7 +600,7 @@ export default component$(() => {
           preventdefault:submit
           onSubmit$={proceed}
         >
-          <div class="chosen">
+          <div class={`chosen ${hueClass(chosen)}`}>
             <IdentityLogo logo={chosen.logo} size="s" />
             <span class="chosen-text">
               <span class="quiet small">
@@ -542,6 +620,31 @@ export default component$(() => {
               <T id="continue.change" />
             </button>
           </div>
+          {instead && (
+            <Callout kind="note">
+              <p>
+                <T
+                  id="continue.new-there"
+                  p={{
+                    app,
+                    known: instead.identity.name,
+                    identity: chosen.name,
+                  }}
+                />
+              </p>
+              <button
+                type="button"
+                class="link-button"
+                disabled={busy.value}
+                onClick$={() => proceedAsBefore(instead.identity.id)}
+              >
+                <T
+                  id="continue.new-there.back"
+                  p={{ known: instead.identity.name }}
+                />
+              </button>
+            </Callout>
+          )}
           <AskedAttributes
             rows={rows}
             shared={shared}

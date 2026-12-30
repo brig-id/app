@@ -259,6 +259,15 @@ textarea.input {
   --callout-border: var(--info-border);
 }
 
+/* Said in passing: it asks for nothing. */
+.callout--note {
+  --callout-ink: var(--text-quiet);
+  --callout-surface: var(--surface-raised);
+  --callout-border: var(--border);
+
+  font-size: var(--p-text-s);
+}
+
 .said-detail {
   color: var(--text-quiet);
   font-size: var(--p-text-s);

@@ -243,6 +243,15 @@ export interface AuthorizationRequest {
   identities: Identity[];
   /** The identity last presented to this site. */
   chosen: string | null;
+  /** The identities this site already met, the latest first. `settled`:
+   * everything asked for was decided before, and nothing changed since.
+   * Empty for a multi-identity service; absent from an older server. */
+  known?: Array<{
+    identity_id: string;
+    /** Unix seconds. */
+    last_used_at: number;
+    settled: boolean;
+  }>;
   /** The attributes the site asks for. Empty when it asks for the
    * identifier only. */
   asked: Array<{ name: string; required: boolean }>;

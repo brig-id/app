@@ -227,6 +227,32 @@ export const MESSAGES = {
     "{app} will only know the one you choose. You will then see what it would give, before you continue.",
     "{app} ne connaîtra que celle que vous choisissez. Vous verrez ensuite ce qu’elle lui donnerait, avant de continuer.",
   ],
+  "continue.known.on": [
+    "Already used here, on {date}",
+    "Déjà utilisée ici, le {date}",
+  ],
+  "continue.known.same": [
+    "{app} will receive the same as last time: {attributes}.",
+    "{app} recevra la même chose que la dernière fois : {attributes}.",
+  ],
+  "continue.known.nothing": [
+    "{app} will recognise you, and receive nothing else.",
+    "{app} vous reconnaîtra, et ne recevra rien d’autre.",
+  ],
+  "continue.known.changed": [
+    "Something changed since last time: you will see it before you continue.",
+    "Quelque chose a changé depuis la dernière fois : vous le verrez avant de continuer.",
+  ],
+  "continue.known.edit": [
+    "Change what is shared",
+    "Modifier ce qui est partagé",
+  ],
+  "continue.which.other": ["Or another identity", "Ou une autre identité"],
+  "continue.new-there": [
+    "{app} knows you with **{known}**. With {identity}, you will be a new person there.",
+    "{app} vous connaît avec **{known}**. Avec {identity}, vous y serez une nouvelle personne.",
+  ],
+  "continue.new-there.back": ["Use {known} instead", "Reprendre {known}"],
   "continue.identity": ["Your identity", "Votre identité"],
   "continue.change": ["Change", "Changer"],
   "continue.none": [

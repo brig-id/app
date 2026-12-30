@@ -1,13 +1,14 @@
 import { component$, Slot } from "@qwik.dev/core";
 import { Icon, type IconName } from "./icon";
 
-type Kind = "danger" | "warning" | "success" | "info";
+type Kind = "danger" | "warning" | "success" | "info" | "note";
 
 const ICONS: Record<Kind, IconName> = {
   danger: "warning-circle",
   warning: "warning",
   success: "check-circle",
   info: "info",
+  note: "info",
 };
 
 /**
