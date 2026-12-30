@@ -65,9 +65,10 @@ export async function answerReturnAddress(page: Page) {
 // know `*.localhost`).
 const TOKEN_ENDPOINT = `${E2E_ORIGIN.replace("brigid.localhost", "127.0.0.1")}/token`;
 
-/** On the linking page: picks the identity the application will meet. The
+/** On the linking page: picks an identity the application never met. The
  * page never picks one itself, and shows what an identity gives only once
- * it is chosen. */
+ * it is chosen. (One it already met comes first, as a button that continues
+ * at once.) */
 export async function chooseIdentity(page: Page, name: string): Promise<void> {
   await page.getByRole("radio", { name }).click();
   await expect(page.locator(".chosen")).toContainText(name);

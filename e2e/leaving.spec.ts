@@ -53,8 +53,12 @@ test("onboarding proposes identities; the export holds them; deleting leaves not
   // -- one identity signs in to an application ---------------------------------
   await ask(page, clientId, "openid");
   await page.getByRole("radio", { name: "Job" }).click();
-  await page.getByRole("button", { name: "Continue with Job" }).click();
-  await page.waitForURL(/application\.example/);
+  // Refused for going too fast, the page says so and stays.
+  await clickUntil(
+    page,
+    page.getByRole("button", { name: "Continue with Job" }),
+    () => page.waitForURL(/application\.example/, { timeout: 3000 }),
+  );
 
   // -- the export: made in the browser, readable --------------------------------
   await page.goto("/account/");
