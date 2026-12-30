@@ -317,6 +317,21 @@ export async function approveAuthorization(
   return answer.redirect_to;
 }
 
+/** Continue to the site as `identityId`, as the last time: only what the
+ * person accepted before is sent. The server answers 409 when something
+ * asked for is not settled any more: the page then has to show it. */
+export async function approveAsBefore(
+  request: string,
+  identityId: string,
+): Promise<string> {
+  const answer = await call<AuthorizationAnswer>(
+    "POST",
+    `${authorizationPath(request)}/approve`,
+    { identity_id: identityId, as_before: true },
+  );
+  return answer.redirect_to;
+}
+
 /** Continue to a multi-identity service with several identities, each with
  * the attributes the person accepts for it. Returns where to send the
  * browser. */

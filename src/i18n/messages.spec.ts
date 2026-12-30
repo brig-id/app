@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dateParam, format, isMessage, raw, segments } from "./index";
+import {
+  dateParam,
+  format,
+  isMessage,
+  listParam,
+  raw,
+  segments,
+} from "./index";
 import { MESSAGES, type MessageId } from "./messages";
 
 const ids = Object.keys(MESSAGES) as MessageId[];
@@ -52,6 +59,21 @@ describe("format", () => {
     const date = dateParam("2026-11-13T10:00:00Z");
     expect(format("recovery.has", "en", { date })).toContain("13 November 2026");
     expect(format("recovery.has", "fr", { date })).toContain("13 novembre 2026");
+  });
+
+  it("enumerates messages inside a sentence", () => {
+    const attributes = listParam([
+      "attribute.given-name",
+      "attribute.locale",
+      "attribute.email",
+    ]);
+    const p = { app: "Shop", attributes };
+    expect(format("continue.known.same", "en", p)).toContain(
+      "first name, language, and e-mail address.",
+    );
+    expect(format("continue.known.same", "fr", p)).toContain(
+      "prénom, langue et adresse e-mail.",
+    );
   });
 
   it("leaves an unknown placeholder as it is", () => {

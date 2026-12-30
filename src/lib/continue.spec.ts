@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AuthorizationRequest, Identity } from "./api-types";
-import { continueStep, requestErrorMessage } from "./continue";
+import {
+  continueStep,
+  knownIdentities,
+  knownInstead,
+  requestErrorMessage,
+} from "./continue";
 
 const identity = (id: string): Identity => ({
   id,
@@ -51,6 +56,38 @@ describe("continueStep", () => {
     expect(continueStep(request({ identities: [identity("a")] }))).toEqual({
       kind: "choose",
     });
+  });
+});
+
+const met = (id: string, settled = true) => ({
+  identity_id: id,
+  last_used_at: 1_785_000_000,
+  settled,
+});
+
+describe("the identities an application already met", () => {
+  it("are suggested in the server's order, each with its place in the account", () => {
+    const known = knownIdentities(
+      request({ known: [met("b"), met("a", false), met("gone")] }),
+    );
+    expect(known.map((k) => [k.identity.id, k.index, k.settled])).toEqual([
+      ["b", 1, true],
+      ["a", 0, false],
+    ]);
+  });
+
+  it("are none with an older server, nor for a multi-identity service", () => {
+    expect(knownIdentities(request({}))).toEqual([]);
+    expect(
+      knownIdentities(request({ known: [met("a")], multi_identity: true })),
+    ).toEqual([]);
+  });
+
+  it("are recalled when the person picks one it never met", () => {
+    const known = knownIdentities(request({ known: [met("b")] }));
+    expect(knownInstead(known, "a")?.identity.id).toBe("b");
+    expect(knownInstead(known, "b")).toBeNull();
+    expect(knownInstead([], "a")).toBeNull();
   });
 });
 

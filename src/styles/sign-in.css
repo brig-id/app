@@ -274,6 +274,84 @@ html[data-theme="light"]:not([data-save-data]) .signin-bg {
   margin-top: var(--p-space-2);
 }
 
+/* Its colour is what a person recognises an identity by. */
+:is(.choice, .chosen, .known-button) .identity-logo {
+  color: var(--hue, var(--accent));
+}
+
+/* The identities the application already met: one gesture each. The latest
+   one is the action of the page. */
+.known {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-4);
+}
+
+.known-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-3);
+}
+
+.known-button {
+  display: flex;
+  align-items: center;
+  gap: var(--p-space-4);
+  width: 100%;
+  padding: var(--p-space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--p-radius-m);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--p-fast) var(--ease),
+    box-shadow var(--p-slow) var(--ease);
+}
+
+.known-button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.known-button--latest {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 2.2rem var(--accent-glow);
+}
+
+.known-button--latest:hover:not(:disabled) {
+  background: var(--accent);
+  box-shadow:
+    0 0 3.2rem var(--accent-glow),
+    0 0 0.8rem var(--accent-glow);
+}
+
+.known-button:focus-visible {
+  border-radius: var(--p-radius-m);
+}
+
+.known-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.known-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.known-name {
+  font-size: var(--p-text-l);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 /* Step 2: the identity chosen, and the way back to step 1. */
 .chosen {
   display: flex;

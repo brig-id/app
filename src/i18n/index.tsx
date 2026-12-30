@@ -117,6 +117,19 @@ export function both(id: MessageId, params?: Params): Record<Locale, string> {
   return { en: format(id, "en", params), fr: format(id, "fr", params) };
 }
 
+/** Several messages as one enumeration inside a sentence, in each language:
+ * "first name and e-mail address". */
+export function listParam(ids: readonly MessageId[]): Record<Locale, string> {
+  const write = (locale: Locale) =>
+    new Intl.ListFormat(locale, { type: "conjunction" }).format(
+      ids.map((id) => {
+        const text = format(id, locale);
+        return text.charAt(0).toLocaleLowerCase(locale) + text.slice(1);
+      }),
+    );
+  return { en: write("en"), fr: write("fr") };
+}
+
 /** A date, written out in each language. */
 export function dateParam(when: string | number): Record<Locale, string> {
   // A number is Unix seconds, as the server counts its newer dates.
